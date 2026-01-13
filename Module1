@@ -1,0 +1,874 @@
+Option Explicit
+' ← Option Explicit のすぐ下あたりに置く
+
+' 手差しトレイ用（XlPaperTray の xlPrinterManualFeed と同じ値）
+Private Const TRAY_MANUAL_FEED As Long = 4
+
+
+Public Const SRC_SHEET   As String = "基準表"
+Private Const OUT_SHEET  As String = "キャビネット別第1ガイド"
+Public Const HEADER_ROW As Long = 9
+Public Const DATA_START As Long = 10
+
+
+Sub 基準表印刷準備()
+'
+' 基準表印刷準備 Macro
+' ﾏｸﾛ記録日 : 1999/6/15  ﾕｰｻﾞｰ名 : Yoshiya Saito
+'
+'
+    Dim i, fn As Integer
+    Dim clri, tcri, tcc, tcpi As Integer
+    Dim tnf, tclr As Integer
+    Dim pa As String
+    
+    i = 10: fn = 0
+    
+    Worksheets("基準表").Activate
+    Application.ScreenUpdating = False
+    
+    Cells.Select
+    Selection.Font.ColorIndex = 0
+    Selection.Borders(xlEdgeLeft).LineStyle = xlNone
+    Selection.Borders(xlEdgeTop).LineStyle = xlNone
+    Selection.Borders(xlEdgeBottom).LineStyle = xlNone
+    Selection.Borders(xlEdgeRight).LineStyle = xlNone
+    Selection.Borders(xlInsideVertical).LineStyle = xlNone
+    Selection.Borders(xlInsideHorizontal).LineStyle = xlNone
+    
+    Range("I3:J3").Borders(xlEdgeBottom).Weight = xlThin
+    Range("I5:L5").Borders(xlEdgeBottom).Weight = xlThin
+    Range("I7:L7").Borders(xlEdgeBottom).Weight = xlThin
+    
+    Rows("1:1").Select
+    Selection.Font.ColorIndex = 2
+    Range("A9:M9").Select
+    Selection.Borders(xlEdgeLeft).Weight = xlThin
+    Selection.Borders(xlEdgeTop).Weight = xlThin
+    Selection.Borders(xlEdgeBottom).Weight = xlThin
+    Selection.Borders(xlEdgeRight).Weight = xlThin
+    Selection.Borders(xlInsideVertical).Weight = xlThin
+
+    Do Until Cells(i, 7) = ""
+        i = i + 1
+    Loop
+        
+    fn = i - 1
+    
+    Cells(10, 15) = "=ROUNDUP(ROW(a10)/38,0)"
+    
+    Range(Cells(10, 15), Cells(fn, 15)).Select
+    Selection.FillDown
+    
+    pa = "$A$1:$M$" + Right(Str(fn), Len(Str(fn)) - 1)
+    ActiveSheet.PageSetup.PrintArea = pa
+    
+    Range(Cells(10, 1), Cells(fn, 4)).Select
+    Selection.Borders(xlEdgeLeft).Weight = xlThin
+    Selection.Borders(xlEdgeRight).Weight = xlThin
+    Selection.Borders(xlInsideVertical).Weight = xlThin
+
+    Range(Cells(10, 5), Cells(fn, 14)).Select
+    Selection.Borders(xlEdgeLeft).Weight = xlThin
+    Selection.Borders(xlEdgeRight).Weight = xlThin
+    Selection.Borders(xlInsideVertical).Weight = xlThin
+    Selection.Borders(xlEdgeTop).Weight = xlHairline
+    Selection.Borders(xlEdgeBottom).Weight = xlHairline
+    Selection.Borders(xlInsideHorizontal).Weight = xlHairline
+
+    For i = 10 To fn
+        If Cells(i, 1) <> Cells(i - 1, 1) Then
+            Range(Cells(i, 1), Cells(i, 2)).Select
+            Selection.Borders(xlEdgeTop).Weight = xlThin
+        ElseIf Cells(i, 15) = Cells(i - 1, 15) Then
+            Range(Cells(i, 1), Cells(i, 2)).Font.ColorIndex = 2
+        End If
+        If Cells(i, 3) <> Cells(i - 1, 3) Then
+            Range(Cells(i, 3), Cells(i, 14)).Select
+            Selection.Borders(xlEdgeTop).Weight = xlThin
+        ElseIf Cells(i, 15) = Cells(i - 1, 15) Then
+            Range(Cells(i, 3), Cells(i, 4)).Font.ColorIndex = 2
+        End If
+        If Cells(i, 15) <> Cells(i + 1, 15) Then
+            Range(Cells(i, 1), Cells(i, 14)).Select
+            Selection.Borders(xlEdgeBottom).Weight = xlThin
+            Range(Cells(i + 1, 1), Cells(i + 1, 14)).Select
+            Selection.Borders(xlEdgeTop).Weight = xlThin
+            ActiveWindow.SelectedSheets.HPageBreaks.Add Before:=ActiveCell
+        End If
+    Next i
+    
+    Range(Cells(fn, 1), Cells(fn, 14)).Select
+    Selection.Borders(xlEdgeBottom).Weight = xlThin
+    Application.ScreenUpdating = True
+
+    i = 10
+    clri = 10: tnf = 0: tcri = 10: tcc = 1: tclr = 38: tcpi = 1
+
+    Sheets("総括表").Select
+    Application.ScreenUpdating = False
+    Rows("10:65536").Select
+    Selection.Delete Shift:=xlUp
+    
+    Sheets("総括表").Cells(2, 1) = Sheets("基準表").Cells(2, 1) + Sheets("基準表").Cells(2, 3)
+    Sheets("総括表").Cells(3, 6) = Sheets("基準表").Cells(3, 9)
+    Sheets("総括表").Cells(5, 6) = Sheets("基準表").Cells(5, 9)
+    Sheets("総括表").Cells(7, 6) = Sheets("基準表").Cells(7, 9)
+    
+    Do Until Sheets("基準表").Cells(i, 7) = ""
+        i = i + 1
+    Loop
+    
+    tnf = i - 1
+    
+    For clri = 10 To tnf
+        If Sheets("基準表").Cells(clri, 3) <> Sheets("基準表").Cells(clri - 1, 3) Then
+            Sheets("総括表").Cells(tcri, tcc) = Sheets("基準表").Cells(clri, 1)
+            If Sheets("総括表").Cells(tcri, tcc) <> Sheets("総括表").Cells(tcri - 1, tcc) Then
+                Sheets("総括表").Cells(tcri, tcc).Borders(xlEdgeTop).Weight = xlThin
+            Else
+                Sheets("総括表").Cells(tcri, tcc).Font.ColorIndex = 2
+            End If
+            Sheets("総括表").Cells(tcri, tcc + 1) = Sheets("基準表").Cells(clri, 3)
+            Sheets("総括表").Cells(tcri, tcc + 2) = Sheets("基準表").Cells(clri, 15)
+            Sheets("総括表").Range(Cells(tcri, tcc + 1), Cells(tcri, tcc + 2)).Select
+            Selection.Borders(xlEdgeTop).Weight = xlThin
+            Selection.Borders(xlEdgeBottom).Weight = xlThin
+            If tcri Mod 38 = 0 Then
+                Sheets("総括表").Cells(tcri, tcc).Select
+                Selection.Borders(xlEdgeBottom).Weight = xlThin
+                tclr = tcri
+                Sheets("総括表").Cells(tcri + 1, tcc).Select
+                ActiveWindow.SelectedSheets.HPageBreaks.Add Before:=ActiveCell
+                If tcc = 1 Then
+                    If tcpi = 1 Then
+                        tcri = 10: tcc = 5
+                    Else
+                        tcri = tcri - 37: tcc = 5
+                    End If
+                ElseIf tcc = 5 Then
+                    tcri = tcri + 1: tcc = 1: tcpi = tcpi + 1
+                End If
+            Else
+                If tcc = 1 Then tclr = tcri
+                tcri = tcri + 1
+            End If
+        End If
+    Next clri
+    
+    Sheets("総括表").Cells(tcri - 1, tcc).Select
+    Selection.Borders(xlEdgeBottom).Weight = xlThin
+    Sheets("総括表").Range(Cells(10, 1), Cells(tclr, 7)).Select
+    Selection.Borders(xlEdgeLeft).Weight = xlThin
+    Selection.Borders(xlEdgeTop).Weight = xlThin
+    Selection.Borders(xlEdgeBottom).Weight = xlThin
+    Selection.Borders(xlEdgeRight).Weight = xlThin
+    Selection.Borders(xlInsideVertical).Weight = xlThin
+    
+    pa = "$A$1:$G$" + Right(Str(tclr), Len(Str(tclr)) - 1)
+    ActiveSheet.PageSetup.PrintArea = pa
+    
+    Cells(10, 1).Select
+    Application.ScreenUpdating = True
+
+End Sub
+Sub 基準表入力準備()
+'
+' 基準表入力準備 Macro
+' ﾏｸﾛ記録日 : 1999/6/15  ﾕｰｻﾞｰ名 : Yoshiya Saito
+'
+'
+    Dim i, fn As Integer
+    Dim pa As String
+    
+    i = 10: fn = 0
+
+    Worksheets("基準表").Activate
+    
+    Cells.Select
+    Selection.Font.ColorIndex = 0
+    Selection.Borders(xlEdgeLeft).LineStyle = xlNone
+    Selection.Borders(xlEdgeTop).LineStyle = xlNone
+    Selection.Borders(xlEdgeBottom).LineStyle = xlNone
+    Selection.Borders(xlEdgeRight).LineStyle = xlNone
+    Selection.Borders(xlInsideVertical).LineStyle = xlNone
+    Selection.Borders(xlInsideHorizontal).LineStyle = xlNone
+    
+    Range("I3:J3").Borders(xlEdgeBottom).Weight = xlThin
+    Range("I5:L5").Borders(xlEdgeBottom).Weight = xlThin
+    Range("I7:L7").Borders(xlEdgeBottom).Weight = xlThin
+    
+    Rows("1:1").Select
+    Selection.Font.ColorIndex = 2
+
+    Cells(10, 1).Select
+
+End Sub
+
+
+
+Public Sub キャビネット別第1ガイド抽出_続きルール適用()
+    Dim cabKeys As Variant
+    Dim ws As Worksheet, wso As Worksheet
+    Dim colCab As Long, colG1 As Long
+    Dim lastRow As Long, r As Long
+    Dim cab As String, g1 As String
+    
+    On Error GoTo Err_
+    Set ws = ThisWorkbook.Worksheets(SRC_SHEET)
+
+    ' 見出し→列番号（表記ゆれを許容）
+    colCab = FindHeaderCol(ws, HEADER_ROW, Array("キャビネット番号"))
+    colG1 = FindHeaderCol(ws, HEADER_ROW, Array("第1ガイド", "第１ガイド"))
+    If colCab = 0 Or colG1 = 0 Then Err.Raise 5, , "見出し（キャビネット番号/第1ガイド）が見つかりません。"
+    
+    lastRow = ws.Cells(ws.Rows.Count, colCab).End(xlUp).row
+    If lastRow < DATA_START Then Err.Raise 5, , "データ行が見つかりません。"
+
+    ' 出力シート準備
+    On Error Resume Next
+    Set wso = ThisWorkbook.Worksheets(OUT_SHEET)
+    On Error GoTo 0
+    If wso Is Nothing Then
+        Set wso = ThisWorkbook.Worksheets.Add(After:=ws)
+        wso.Name = OUT_SHEET
+    Else
+        wso.Cells.Clear
+    End If
+
+    ' 収集：
+    '   mapCab(cab) ....... 各キャビの「ガイド → 件数」Dictionary
+    '   orderCab(cab) ..... 各キャビのガイド出現順（Collection）
+    '   guideToCabs(g1) ... そのガイドが出現したキャビの集合（重複判定用）
+    Dim mapCab As Object, mapG1 As Object, guideToCabs As Object, orderCab As Object
+    Set mapCab = CreateObject("Scripting.Dictionary")
+    Set orderCab = CreateObject("Scripting.Dictionary")
+    Set guideToCabs = CreateObject("Scripting.Dictionary")
+    
+    For r = DATA_START To lastRow
+        cab = NzStr(ws.Cells(r, colCab).Value)
+        g1 = NzStr(ws.Cells(r, colG1).Value)
+        If Len(cab) > 0 And Len(g1) > 0 Then
+            cab = NormalizeText(cab)
+            g1 = NormalizeText(g1)
+
+            ' per-cabinet aggregation
+            If Not mapCab.Exists(cab) Then
+                mapCab.Add cab, CreateObject("Scripting.Dictionary")
+                orderCab.Add cab, New Collection   ' 出現順保持
+            End If
+            Set mapG1 = mapCab(cab)
+
+            If mapG1.Exists(g1) Then
+                mapG1(g1) = mapG1(g1) + 1
+            Else
+                mapG1.Add g1, 1
+                orderCab(cab).Add g1   ' はじめて出た順に記録
+            End If
+
+            ' guide -> cabinets
+            If Not guideToCabs.Exists(g1) Then guideToCabs.Add g1, CreateObject("Scripting.Dictionary")
+            If Not guideToCabs(g1).Exists(cab) Then guideToCabs(g1).Add cab, True
+        End If
+    Next
+
+    ' 各ガイドの「本体キャビネット」（最小のキャビネット番号）を決定
+Dim guideMainCab As Object: Set guideMainCab = CreateObject("Scripting.Dictionary")
+Dim g As Variant, cabsDict As Object
+For Each g In guideToCabs.Keys
+    Set cabsDict = guideToCabs(g)
+    If Not cabsDict Is Nothing And cabsDict.Count > 0 Then
+        cabKeys = cabsDict.Keys
+        If IsArray(cabKeys) Then
+            If UBound(cabKeys) >= LBound(cabKeys) Then
+                QuickSortVariant cabKeys, LBound(cabKeys), UBound(cabKeys)
+                If Not guideMainCab.Exists(g) Then
+                    guideMainCab.Add g, CStr(cabKeys(LBound(cabKeys))) ' ← 文字列で保存
+                End If
+            End If
+        End If
+    End If
+Next
+
+
+    ' 出力
+    Dim outR As Long: outR = 1
+    wso.Cells(outR, 1).Value = "キャビネット番号"
+    wso.Cells(outR, 2).Value = "第1ガイド（続き適用／出現順）"
+    wso.Cells(outR, 3).Value = "件数"
+    wso.Rows(outR).Font.Bold = True
+    outR = outR + 1
+
+    ' キャビネット番号は従来通り（数値→文字列昇順）
+    If mapCab.Count = 0 Then
+    MsgBox "抽出対象がありません。（第1ガイド／キャビネット番号の列名やデータを確認してください）", vbInformation
+    Exit Sub
+End If
+    cabKeys = mapCab.Keys
+If Not IsArray(cabKeys) Then MsgBox "抽出対象がありません。", vbInformation: Exit Sub
+If UBound(cabKeys) < LBound(cabKeys) Then MsgBox "抽出対象がありません。", vbInformation: Exit Sub
+If Not IsArray(cabKeys) Then
+    MsgBox "抽出対象がありません。", vbInformation
+    Exit Sub
+End If
+If UBound(cabKeys) < LBound(cabKeys) Then
+    MsgBox "抽出対象がありません。", vbInformation
+    Exit Sub
+End If
+    QuickSortVariant cabKeys, LBound(cabKeys), UBound(cabKeys)
+
+    Dim i As Long, label As String, mainCab As String
+    Dim idx As Long, gName As String
+Dim k As String
+For i = LBound(cabKeys) To UBound(cabKeys)
+    k = CStr(cabKeys(i))                         ' ← 文字列に統一
+    If Not mapCab.Exists(k) Then GoTo NextCab
+    Set mapG1 = mapCab(k)
+
+    If Not orderCab.Exists(k) Then GoTo NextCab
+    If orderCab(k).Count = 0 Then GoTo NextCab
+
+    For idx = 1 To orderCab(k).Count
+        gName = CStr(orderCab(k)(idx))
+        mainCab = ""
+        If guideMainCab.Exists(gName) Then mainCab = guideMainCab(gName)
+
+        label = gName
+        If guideToCabs.Exists(gName) And guideToCabs(gName).Count >= 2 Then
+            If k <> CStr(mainCab) Then label = "（続）" & label
+        End If
+
+        wso.Cells(outR, 1).Value = k
+        wso.Cells(outR, 2).Value = label
+        wso.Cells(outR, 3).Value = mapG1(gName)
+        outR = outR + 1
+    Next idx
+NextCab:
+Next i
+
+
+
+    ' 体裁
+    With wso.UsedRange
+        .Columns.AutoFit
+        .Borders.LineStyle = xlContinuous
+    End With
+
+Call ApplyCabinetBanding(wso, 2, outR - 1, 1, 3)
+
+
+    MsgBox "抽出完了（出現順で第1ガイドを出力）。", vbInformation
+    Exit Sub
+
+Err_:
+    MsgBox "処理中断: " & Err.Description, vbExclamation
+End Sub
+
+
+Private Function NormalizeText(ByVal s As String) As String
+    s = Replace(s, "　", " ")   ' 全角スペースを半角に
+    s = Trim(s)
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    NormalizeText = s
+End Function
+' 数値として比較できれば数値昇順、できなければ文字列昇順で並べ替える
+Private Sub QuickSortVariant(arr As Variant, ByVal first As Long, ByVal last As Long)
+    Dim i As Long, j As Long
+    Dim pivot As Variant, tmp As Variant
+    i = first: j = last
+    pivot = arr((first + last) \ 2)
+    Do While i <= j
+        Do While CompareKey(arr(i), pivot) < 0: i = i + 1: Loop
+        Do While CompareKey(arr(j), pivot) > 0: j = j - 1: Loop
+        If i <= j Then
+            tmp = arr(i): arr(i) = arr(j): arr(j) = tmp
+            i = i + 1: j = j - 1
+        End If
+    Loop
+    If first < j Then QuickSortVariant arr, first, j
+    If i < last Then QuickSortVariant arr, i, last
+End Sub
+
+Private Function CompareKey(a As Variant, b As Variant) As Long
+    If IsNumeric(a) And IsNumeric(b) Then
+        If CDbl(a) < CDbl(b) Then
+            CompareKey = -1
+        ElseIf CDbl(a) > CDbl(b) Then
+            CompareKey = 1
+        Else
+            CompareKey = 0
+        End If
+    Else
+        If CStr(a) < CStr(b) Then
+            CompareKey = -1
+        ElseIf CStr(a) > CStr(b) Then
+            CompareKey = 1
+        Else
+            CompareKey = 0
+        End If
+    End If
+End Function
+
+' 文字列配列を昇順に並べ替える（第1ガイド名などで使用する場合に）
+Private Sub QuickSortStringCore(arr As Variant, ByVal first As Long, ByVal last As Long)
+    Dim i As Long, j As Long
+    Dim pivot As String, tmp As String
+    i = first: j = last
+    pivot = CStr(arr((first + last) \ 2))
+    Do While i <= j
+        Do While CStr(arr(i)) < pivot: i = i + 1: Loop
+        Do While CStr(arr(j)) > pivot: j = j - 1: Loop
+        If i <= j Then
+            tmp = arr(i): arr(i) = arr(j): arr(j) = tmp
+            i = i + 1: j = j - 1
+        End If
+    Loop
+    If first < j Then QuickSortStringCore arr, first, j
+    If i < last Then QuickSortStringCore arr, i, last
+End Sub
+' 出力シートをキャビネット番号の切替えごとに帯状に着色
+Private Sub ApplyCabinetBanding( _
+    ByVal wso As Worksheet, _
+    ByVal firstDataRow As Long, _
+    ByVal lastDataRow As Long, _
+    Optional ByVal firstCol As Long = 1, _
+    Optional ByVal lastCol As Long = 3)
+
+    Dim r As Long
+    Dim prevCab As String, curCab As String
+    Dim useAlt As Boolean
+    Dim COLOR_A As Long, COLOR_B As Long
+
+    COLOR_A = RGB(255, 200, 200)   ' 薄い赤
+    COLOR_B = vbWhite              ' 白
+
+    If lastDataRow < firstDataRow Then Exit Sub
+
+    prevCab = vbNullString
+    useAlt = False
+
+    For r = firstDataRow To lastDataRow
+        curCab = CStr(wso.Cells(r, 1).Value) ' A列=キャビネット番号
+        If curCab <> prevCab Then
+            useAlt = Not useAlt
+            prevCab = curCab
+        End If
+        With wso.Range(wso.Cells(r, firstCol), wso.Cells(r, lastCol)).Interior
+            .Pattern = xlSolid
+            .Color = IIf(useAlt, COLOR_A, COLOR_B)
+        End With
+    Next r
+End Sub
+
+Public Sub 先頭色確認_チェック()
+    Const HEADER_ROW As Long = 9
+    Const DATA_START As Long = 10
+
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets("基準表")
+    On Error GoTo 0
+    If ws Is Nothing Then Set ws = ActiveSheet
+
+    ' === 見出し列の特定 ===
+    Dim colG1 As Long, colG1Color As Long, colG2Color As Long, colOut As Long
+    colG1 = FindHeaderCol(ws, HEADER_ROW, Array("第1ガイド", "第１ガイド"))
+    colG1Color = FindHeaderCol(ws, HEADER_ROW, Array("第1ガイド色", "第１ガイド色", "1色", "１色", "第1色"))
+    colG2Color = FindHeaderCol(ws, HEADER_ROW, Array("第2ガイド色", "第２ガイド色", "2色", "２色", "第2色"))
+    colOut = FindHeaderCol(ws, HEADER_ROW, Array("先頭色確認"))
+
+    If colG1 = 0 Or colG1Color = 0 Or colG2Color = 0 Then
+        MsgBox "見出し（第1ガイド／第1ガイド色／第2ガイド色）が見つかりません。", vbExclamation
+        Exit Sub
+    End If
+
+    ' 出力列がなければ新設
+    If colOut = 0 Then
+        colOut = ws.Cells(HEADER_ROW, ws.Columns.Count).End(xlToLeft).Column + 1
+        ws.Cells(HEADER_ROW, colOut).Value = "先頭色確認"
+    End If
+
+    Dim lastRow As Long
+    lastRow = ws.Cells(ws.Rows.Count, colG1).End(xlUp).row
+    If lastRow < DATA_START Then Exit Sub
+
+    ' === 高速化 ===
+    Dim calcMode As XlCalculation
+    With Application
+        .ScreenUpdating = False
+        calcMode = .Calculation
+        .Calculation = xlCalculationManual
+        .EnableEvents = False
+    End With
+
+    On Error GoTo Finally
+
+    ' 出力列を初期化
+    ws.Range(ws.Cells(DATA_START, colOut), ws.Cells(lastRow, colOut)).ClearContents
+
+    Dim r As Long, blockStart As Long, blockEnd As Long
+    Dim g1 As String, g1Color As String, g2FirstColor As String
+    Dim rr As Long, mark As String
+
+    r = DATA_START
+    Do While r <= lastRow
+        g1 = NzStr(ws.Cells(r, colG1).Value)
+        If g1 = "" Then
+            ws.Cells(r, colOut).Value = "-"
+            r = r + 1
+            GoTo ContinueDo
+        End If
+
+        ' 同一第1ガイドのブロック範囲
+        blockStart = r
+        blockEnd = r
+        Do While blockEnd + 1 <= lastRow And NzStr(ws.Cells(blockEnd + 1, colG1).Value) = g1
+            blockEnd = blockEnd + 1
+        Loop
+
+        ' 第1ガイド色
+        g1Color = CanonicalColor(ws.Cells(blockStart, colG1Color).Value)
+
+        ' ブロック内の最初の第2ガイド色
+        g2FirstColor = ""
+        For rr = blockStart To blockEnd
+            If NzStr(ws.Cells(rr, colG2Color).Value) <> "" Then
+                g2FirstColor = CanonicalColor(ws.Cells(rr, colG2Color).Value)
+                Exit For
+            End If
+        Next rr
+
+        ' 判定
+        If g1Color <> "" And g2FirstColor <> "" And g1Color = g2FirstColor Then
+            mark = "○"
+        Else
+            mark = "×"
+        End If
+
+        ' 出力：ブロック先頭行→○/×、他行→－
+        ws.Cells(blockStart, colOut).Value = mark
+        If blockEnd > blockStart Then
+            ws.Range(ws.Cells(blockStart + 1, colOut), ws.Cells(blockEnd, colOut)).Value = "-"
+        End If
+
+        r = blockEnd + 1
+ContinueDo:
+    Loop
+
+Finally:
+    With Application
+        .Calculation = calcMode
+        .EnableEvents = True
+        .ScreenUpdating = True
+    End With
+
+    MsgBox "先頭色確認チェックが完了しました。", vbInformation
+End Sub
+Public Sub 第2ガイド_色連続数_末尾反映()
+    Const HEADER_ROW As Long = 9
+    Const DATA_START As Long = 10
+
+    Dim ws As Worksheet
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets("基準表")
+    On Error GoTo 0
+    If ws Is Nothing Then Set ws = ActiveSheet
+
+    ' 見出し列の特定
+    Dim colG1 As Long, colG2 As Long, colColor As Long, colOut As Long
+    colG1 = FindHeaderCol(ws, HEADER_ROW, Array("第1ガイド", "第１ガイド"))
+    colG2 = FindHeaderCol(ws, HEADER_ROW, Array("第2ガイド", "第２ガイド"))
+    colColor = FindHeaderCol(ws, HEADER_ROW, Array("第2ガイド色", "第２ガイド色", "2色", "２色", "第2色", "H"))
+    colOut = FindHeaderCol(ws, HEADER_ROW, Array("色連続数"))
+
+    If colG1 = 0 Or colG2 = 0 Or colColor = 0 Then
+        MsgBox "見出し（第1ガイド／第2ガイド／第2ガイド色）が見つかりません。", vbExclamation
+        Exit Sub
+    End If
+
+    ' 出力列がなければ新設
+    If colOut = 0 Then
+        colOut = ws.Cells(HEADER_ROW, ws.Columns.Count).End(xlToLeft).Column + 1
+        ws.Cells(HEADER_ROW, colOut).Value = "色連続数"
+    End If
+
+    Dim lastRow As Long
+    lastRow = ws.Cells(ws.Rows.Count, colG2).End(xlUp).row
+    If lastRow < DATA_START Then Exit Sub
+
+    ' 高速化
+    Dim calcMode As XlCalculation
+    With Application
+        .ScreenUpdating = False
+        calcMode = .Calculation
+        .Calculation = xlCalculationManual
+        .EnableEvents = False
+    End With
+
+    ' 初期化
+    ws.Range(ws.Cells(DATA_START, colOut), ws.Cells(lastRow, colOut)).ClearContents
+
+    Dim r As Long
+    Dim curG1 As String, curG2 As String
+    Dim prevG1 As String, prevG2 As String
+    Dim prevColor As String
+    Dim streak As Long
+    Dim blockStart As Long
+
+    prevG1 = ""
+    prevG2 = ""
+    prevColor = ""
+    streak = 0
+    blockStart = DATA_START
+
+    For r = DATA_START To lastRow
+        curG1 = NzStr(ws.Cells(r, colG1).Value)
+        curG2 = NzStr(ws.Cells(r, colG2).Value)
+
+        ' 第1ガイドが変わったら、第2ガイドの解釈もリセット
+        If curG1 <> prevG1 And r > DATA_START Then
+            ' 前行までのブロックを締める（最後の色連続数を最終行へ）
+            If r - 1 >= blockStart And streak > 0 Then
+                ws.Cells(r - 1, colOut).Value = streak
+                ' 16以上なら見やすく着色（任意）
+                If streak >= 16 Then ws.Cells(r - 1, colOut).Interior.Color = RGB(255, 200, 200)
+            End If
+            ' リセット
+            prevG2 = ""
+            prevColor = ""
+            streak = 0
+            blockStart = r
+        End If
+
+        ' 第2ガイドのブロックが変わったら、直前ブロックの最後の色連続数を書き込む
+        If (curG2 <> prevG2 Or curG1 <> prevG1) And r > blockStart Then
+            If streak > 0 Then
+                ws.Cells(r - 1, colOut).Value = streak
+                If streak >= 16 Then ws.Cells(r - 1, colOut).Interior.Color = RGB(255, 200, 200)
+            End If
+            ' 新ブロック開始
+            prevColor = ""
+            streak = 0
+            blockStart = r
+        End If
+
+        ' 連続数カウント（同一色の連続）
+        Dim colNorm As String
+        colNorm = CanonicalColor(ws.Cells(r, colColor).Value)
+        If colNorm = "" Then
+            ' 色未入力は連続を途切れさせる（必要ならここをスキップ扱いに変更可）
+            prevColor = ""
+            streak = 0
+        Else
+            If colNorm = prevColor Then
+                streak = streak + 1
+            Else
+                streak = 1
+                prevColor = colNorm
+            End If
+        End If
+
+        prevG1 = curG1
+        prevG2 = curG2
+    Next r
+
+    ' 最終ブロックの締め
+    If lastRow >= blockStart And streak > 0 Then
+        ws.Cells(lastRow, colOut).Value = streak
+        If streak >= 16 Then ws.Cells(lastRow, colOut).Interior.Color = RGB(255, 200, 200)
+    End If
+
+    ' 残り行は「-」で埋める（最終行のみ数値）
+    Dim rg As Range
+    Set rg = ws.Range(ws.Cells(DATA_START, colOut), ws.Cells(lastRow, colOut))
+    rg.SpecialCells(xlCellTypeBlanks).Value = "-"
+
+    ' 後処理
+    With Application
+        .Calculation = calcMode
+        .EnableEvents = True
+        .ScreenUpdating = True
+    End With
+
+    MsgBox "第2ガイドごとの色連続数（末尾行）を反映しました。", vbInformation
+End Sub
+
+' ==== ユーティリティ ====
+
+Public Function FindHeaderCol(ByVal ws As Worksheet, ByVal headerRow As Long, ByVal names As Variant) As Long
+    Dim lastCol As Long, c As Long, nm As Variant
+    Dim headerText As String, Target As String
+    lastCol = ws.Cells(headerRow, ws.Columns.Count).End(xlToLeft).Column
+
+    For Each nm In names
+        Target = StrConv(CStr(nm), vbNarrow) ' 全角→半角
+        For c = 1 To lastCol
+            headerText = StrConv(NzStr(ws.Cells(headerRow, c).Value), vbNarrow)
+            If InStr(headerText, Target) > 0 Then
+                FindHeaderCol = c
+                Exit Function
+            End If
+        Next c
+    Next nm
+    FindHeaderCol = 0
+End Function
+
+
+Private Function NzStr(ByVal v As Variant) As String
+    If IsError(v) Or IsNull(v) Or IsEmpty(v) Then
+        NzStr = ""
+    Else
+        Dim s As String
+        s = CStr(v)
+        s = Replace(s, "　", " ")
+        NzStr = Trim$(s)
+    End If
+End Function
+
+Private Function CanonicalColor(ByVal v As Variant) As String
+    Dim s As String
+    s = NzStr(v)
+    s = Replace$(s, " ", "")
+    s = Replace$(s, "　", "")
+    Select Case s
+        Case "黄色": s = "黄"
+        Case "ホワイト", "white", "White": s = "白"
+        Case "レッド", "red", "Red": s = "赤"
+        Case "ブルー", "blue", "Blue": s = "青"
+        Case "グリーン", "green", "Green": s = "緑"
+    End Select
+    CanonicalColor = s
+End Function
+
+'==================== ここから追記 ====================
+
+' 第1ガイド/第2ガイド/個別フォルダー がすべて埋まっている行にだけ A列へ連番を振る
+Public Sub ReindexSerialA(Optional ByVal ws As Worksheet)
+    If ws Is Nothing Then Set ws = ThisWorkbook.Worksheets(SRC_SHEET)
+
+    Dim colG1 As Long, colG2 As Long, colF As Long
+    colG1 = FindHeaderCol(ws, HEADER_ROW, Array("第1ガイド", "第１ガイド"))
+    colG2 = FindHeaderCol(ws, HEADER_ROW, Array("第2ガイド", "第２ガイド"))
+    colF = FindHeaderCol(ws, HEADER_ROW, Array("個別フォルダー", "個別フォルダ"))
+
+    If colG1 = 0 Or colG2 = 0 Or colF = 0 Then
+        MsgBox "見出し（第1ガイド／第2ガイド／個別フォルダー）が見つかりません。ヘッダー行:" & HEADER_ROW, vbExclamation
+        Exit Sub
+    End If
+
+    Dim lastRow As Long
+    lastRow = Application.WorksheetFunction.Max( _
+                ws.Cells(ws.Rows.Count, colG1).End(xlUp).row, _
+                ws.Cells(ws.Rows.Count, colG2).End(xlUp).row, _
+                ws.Cells(ws.Rows.Count, colF).End(xlUp).row)
+    If lastRow < DATA_START Then
+        ws.Range(ws.Cells(DATA_START, "A"), ws.Cells(ws.Rows.Count, "A")).ClearContents
+        Exit Sub
+    End If
+
+    Dim r As Long, n As Long, v1 As String, v2 As String, vF As String
+    With Application
+        .ScreenUpdating = False
+        .EnableEvents = False
+    End With
+
+    n = 0
+    For r = DATA_START To lastRow
+        v1 = NzStr(ws.Cells(r, colG1).Value)
+        v2 = NzStr(ws.Cells(r, colG2).Value)
+        vF = NzStr(ws.Cells(r, colF).Value)
+
+        If (v1 <> "") And (v2 <> "") And (vF <> "") Then
+            n = n + 1
+            ws.Cells(r, "A").Value = n
+        Else
+            ws.Cells(r, "A").ClearContents
+        End If
+    Next r
+
+    With Application
+        .EnableEvents = True
+        .ScreenUpdating = True
+    End With
+End Sub
+
+' 手動で採番を走らせたいとき用（マクロ一覧から実行可）
+Public Sub 通し番号_再採番_基準表()
+    ReindexSerialA ThisWorkbook.Worksheets(SRC_SHEET)
+    MsgBox "A列 通し番号を再採番しました。", vbInformation
+End Sub
+
+'==================== 追記ここまで ====================
+
+Public Sub 個別フォルダシール_入力フォームを開く()
+    frmSeal.Show vbModeless   ' ← モデルレス表示（Excelの操作をブロックしない）
+End Sub
+
+Public Sub 印刷_個別フォルダシール_手差し(Optional ByVal copies As Long = 1)
+    Dim ws As Worksheet
+    Dim prevPrinter As String
+    Dim manualPrinter As String
+    On Error GoTo EH
+
+    Set ws = ThisWorkbook.Worksheets("個別フォルダシール")
+    If copies < 1 Then copies = 1
+
+    manualPrinter = LoadManualFeedPrinter()
+    If Len(manualPrinter) = 0 Then
+        MsgBox "手差し用プリンターを選択してください（このシートの印刷にだけ使います）。", vbInformation
+        If Not Application.Dialogs(xlDialogPrinterSetup).Show Then Exit Sub
+        manualPrinter = Application.ActivePrinter
+        SaveManualFeedPrinter manualPrinter
+        MsgBox "手差し用プリンターを保存しました：" & vbCrLf & manualPrinter, vbInformation
+    End If
+
+    prevPrinter = Application.ActivePrinter
+    Application.ActivePrinter = manualPrinter
+
+    With ws.PageSetup
+        .PaperSize = xlPaperA4
+        .Orientation = xlPortrait
+        .Zoom = False
+        .FitToPagesWide = 1
+        .FitToPagesTall = 1
+        
+    ' ★ここを修正：自前定数で手差しトレイを指定
+    On Error Resume Next
+    .FirstPageTray = TRAY_MANUAL_FEED
+    .OtherPagesTray = TRAY_MANUAL_FEED
+    On Error GoTo 0
+        
+    End With
+
+    ws.PrintOut copies:=copies, Collate:=True, IgnorePrintAreas:=False
+
+CleanUp:
+    On Error Resume Next
+    Application.ActivePrinter = prevPrinter
+    On Error GoTo 0
+    Exit Sub
+
+EH:
+    MsgBox "印刷に失敗しました: " & Err.Description, vbExclamation
+    Resume CleanUp
+End Sub
+
+Private Sub SaveManualFeedPrinter(ByVal p As String)
+    On Error Resume Next
+    ThisWorkbook.names.Add Name:="ManualFeedPrinter", RefersTo:="=""" & p & """"
+    On Error GoTo 0
+End Sub
+
+Private Function LoadManualFeedPrinter() As String
+    Dim nm As Name
+    On Error Resume Next
+    Set nm = ThisWorkbook.names("ManualFeedPrinter")
+    If Not nm Is Nothing Then
+        LoadManualFeedPrinter = Replace(nm.RefersTo, "=", "")
+        LoadManualFeedPrinter = Replace(LoadManualFeedPrinter, """", "")
+    End If
+    On Error GoTo 0
+End Function
+
